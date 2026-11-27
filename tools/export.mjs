@@ -3,7 +3,7 @@
  * Export every watch face image from your design, without opening the browser.
  *
  *   npm run export                      # uses ./design.json, writes assets/<design name>/
- *   npm run export -- --res 450         # different canvas size
+ *   npm run export -- --res 480         # different canvas size
  *   npm run export -- --design my.json  # another design file
  *   npm run export -- --out some/folder # custom output folder
  *   npm run export -- --showcase        # also refresh docs/images (strip + previews)
@@ -33,7 +33,7 @@ if (!fs.existsSync(designPath)) fail(`No design file at ${designPath}.\nOpen the
 const design = JSON.parse(fs.readFileSync(designPath, 'utf8'));
 design.settings ||= {};
 if (opt('--res')) design.settings.res = Number(opt('--res'));
-const res = Number(design.settings.res || 438);
+const res = Number(design.settings.res || 450);
 const outDir = path.resolve(opt('--out') || path.join(root, 'assets', design.name || `custom-${res}px`));
 
 // ---- browser: use installed Google Chrome if there is one, otherwise Playwright's Chromium ----

@@ -1,5 +1,5 @@
 {
-  "name": "galaxy-watch-8-40mm",
+  "name": "wfs-450",
   "version": 1,
   "settings": {
     "active": "#ffb547",
@@ -16,6 +16,7 @@
     "dotSize": 3.25,
     "dotGap": 18,
     "dotOffset": 40,
-    "res": 450
+    "res": 450,
+    "yShift": 3
   }
 }

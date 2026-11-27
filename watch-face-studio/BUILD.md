@@ -7,14 +7,13 @@ Watch Face Studio's menus change a little between versions. If a button below ha
 ## Before you start
 
 - Install Watch Face Studio (see the main [README](../README.md)).
-- Have the image pack ready: either `assets/galaxy-watch-8-40mm/`, or your own export from the playground.
+- Have the image pack ready: either `assets/wfs-450/`, or your own export from the playground.
 
 ## 1. Create the project
 
 1. Open Watch Face Studio and create a **new project**. Pick a **round, digital** watch face and give it a name, e.g. `quiet hours`.
-2. Note the **canvas size** it shows.
-   - If it's **438 × 438**, use `assets/galaxy-watch-8-40mm/` as it is.
-   - If it's anything else (e.g. 450 × 450), open `playground/index.html`, set **Watch resolution (px)** to that size, click **Watch Face Studio pack (.zip)**, and use that pack instead. All images must match the canvas size exactly.
+2. The round canvas is **450 × 450**, which matches `assets/wfs-450/`, so use that pack as it is. Watch Face Studio scales the canvas to your watch's real screen (438 × 438 on a Galaxy Watch 8 40mm).
+   - For any other size, run `npm run export -- --res <size>` and use that pack instead. All images must match the canvas size exactly.
 3. Delete any sample components the template added (clock, date, etc.).
 
 ## 2. Add the background

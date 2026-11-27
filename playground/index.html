@@ -108,6 +108,7 @@ hr{border:0;border-top:1px solid #33363b;margin:16px 0}
   <label>Weight <output></output><input id="weight" type="range" min="300" max="700" step="100" value="500"></label>
   <label>Letter spacing <output></output><input id="xs" type="range" min="20" max="40" value="30"></label>
   <label>Line spacing <output></output><input id="ys" type="range" min="20" max="40" value="30"></label>
+  <label>Vertical position <output></output><input id="yShift" type="range" min="-40" max="40" value="3"></label>
 
   <h2>Minute dots</h2>
   <label>Dot size <output></output><input id="dotSize" type="range" min="1" max="7" step="0.25" value="3.25"></label>
@@ -116,7 +117,7 @@ hr{border:0;border-top:1px solid #33363b;margin:16px 0}
 
   <h2>Preview &amp; export</h2>
   <label>Preview zoom % <output></output><input id="zoom" type="range" min="50" max="160" step="5" value="100"></label>
-  <label>Watch resolution (px) <input id="res" type="number" min="200" max="1200" value="438"></label>
+  <label>Watch resolution (px) <input id="res" type="number" min="200" max="1200" value="450"></label>
   <div class="row"><button id="png1">PNG 1×</button><button id="png2">PNG 2×</button><button id="svgBtn">SVG</button></div>
   <div class="row"><button id="strip">Showcase strip (4 times)</button></div>
   <div class="row"><button id="pack">Watch Face Studio pack (.zip)</button></div>
@@ -145,13 +146,13 @@ function phraseText(h,m){return litWords(h,m).map(w=>w==='mfive'?'five':w==='mte
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const val=id=>$(id).value, num=id=>Number($(id).value);
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
-const SETTINGS=['active','unlit','unlitOpacity','background','glowAmt','fade','font','size','weight','xs','ys','dotSize','dotGap','dotOffset','zoom','res','playStep'];
+const SETTINGS=['yShift','active','unlit','unlitOpacity','background','glowAmt','fade','font','size','weight','xs','ys','dotSize','dotGap','dotOffset','zoom','res','playStep'];
 const DEFAULTS=Object.fromEntries(SETTINGS.map(id=>[id,$(id).value]));
 
 function layout(){
   const xs=num('xs'),ys=num('ys'),off=num('dotOffset');
-  const blockH=(ROWS.length-1)*ys+off;
-  const top=CY-blockH/2;
+  // centre the letters on the circle; the dots sit in the space below
+  const top=CY-((ROWS.length-1)*ys)/2+num('yShift');
   const cells=[];
   ROWS.forEach((row,r)=>[...row].forEach((ch,c)=>cells.push({r,c,ch,x:CX+(c-(row.length-1)/2)*xs,y:top+r*ys})));
   const dotY=top+(ROWS.length-1)*ys+off;
@@ -451,7 +452,7 @@ $('pack').onclick=exportPack;
 const DESIGN_VERSION=1;
 function currentDesign(name){
   const settings=Object.fromEntries(SETTINGS.filter(id=>!['zoom','playStep'].includes(id)).map(id=>[id,$(id).type==='range'||$(id).type==='number'?Number($(id).value):$(id).value]));
-  return {name:name||'galaxy-watch-8-40mm',version:DESIGN_VERSION,settings};
+  return {name:name||'wfs-450',version:DESIGN_VERSION,settings};
 }
 function applyDesign(d){
   const s=(d&&d.settings)||{};
@@ -459,7 +460,7 @@ function applyDesign(d){
   save();build();
 }
 function saveDesign(){
-  let name='galaxy-watch-8-40mm';
+  let name='wfs-450';
   try{name=JSON.parse(localStorage.getItem('quietHoursName')||'null')||name;}catch(e){}
   const blob=new Blob([JSON.stringify(currentDesign(name),null,2)+'\n'],{type:'application/json'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='design.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);

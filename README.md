@@ -28,7 +28,7 @@ seven                   7:00
 |---|---|
 | `playground/` | A design playground. Open `index.html` in a browser to change colours, font, size and glow, preview any time, and export images. |
 | `design.json` | Your saved design settings. The export command builds every image from this file. |
-| `assets/galaxy-watch-8-40mm/` | A ready-made image pack at 438×438: background, one image per word, one per dot, plus `opacity-rules.txt`. |
+| `assets/wfs-450/` | A ready-made image pack at 450×450, the size of Watch Face Studio's round canvas: background, one image per word, one per dot, plus `opacity-rules.txt`. |
 | `watch-face-studio/` | Step-by-step guide to building the face in Samsung's Watch Face Studio. |
 | `docs/spec.md` | The full design spec: grid, time logic and visual style. |
 | `tools/export.mjs` | `npm run export`: renders every image from `design.json` without opening a browser. |
@@ -59,9 +59,9 @@ Open `playground/index.html` in Chrome, Edge or Safari and change the colour, fo
 - click **Watch Face Studio pack (.zip)** to download the images, or
 - click **Save design**, put `design.json` in the repo root, and run `npm run export` (see [Export from the command line](#export-from-the-command-line)).
 
-If you're happy with the default amber look, skip this and use `assets/galaxy-watch-8-40mm/`.
+If you're happy with the default amber look, skip this and use `assets/wfs-450/`.
 
-> If your watch isn't the Galaxy Watch 8 40mm, set **Watch resolution (px)** to your Watch Face Studio canvas size before exporting.
+> Watch Face Studio's round canvas is always 450×450, whatever watch you have. It scales that canvas to the watch's real screen (438×438 on a Galaxy Watch 8 40mm), so the 450×450 pack works as it is. You only need to change **Watch resolution (px)** if you want images at another size.
 
 ### 3. Build the face in Watch Face Studio
 
@@ -119,7 +119,7 @@ This writes the background, word and dot images and `opacity-rules.txt` into `as
 Options:
 
 ```bash
-npm run export -- --res 450          # a different canvas size
+npm run export -- --res 480          # a different canvas size
 npm run export -- --design other.json
 npm run export -- --out ~/Desktop/qh # write somewhere else
 npm run showcase                     # export + refresh the images in docs/images/
