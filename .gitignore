@@ -26,3 +26,6 @@ quiet-hours-wfs-pack-*.zip
 
 # Node
 node_modules/
+
+# Backups made by `npm run wfs` before it replaces a project
+watch-face-studio/backups/
