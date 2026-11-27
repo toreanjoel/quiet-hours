@@ -1,0 +1,74 @@
+quiet hours — Watch Face Studio opacity rules
+Canvas: 438x438. Put every image at x=0, y=0, size 438x438.
+Layer order: 00_background at the bottom, everything else above it.
+Paste each rule into that layer's Opacity field (Tags).
+
+01_m_half.png
+  (([MIN]>=30)*([MIN]<35))?100:0
+
+02_m_quarter.png
+  ((([MIN]>=15)*([MIN]<20))+(([MIN]>=45)*([MIN]<50)))?100:0
+
+03_m_twenty.png
+  ((([MIN]>=20)*([MIN]<30))+(([MIN]>=35)*([MIN]<45)))?100:0
+
+04_m_ten.png
+  ((([MIN]>=10)*([MIN]<15))+(([MIN]>=50)*([MIN]<55)))?100:0
+
+05_m_five.png
+  ((([MIN]>=5)*([MIN]<10))+(([MIN]>=25)*([MIN]<30))+(([MIN]>=35)*([MIN]<40))+([MIN]>=55))?100:0
+
+06_past.png
+  (([MIN]>=5)*([MIN]<35))?100:0
+
+07_to.png
+  (([MIN]>=35))?100:0
+
+08_h_one.png
+  ((([MIN]<35)*([HOUR_1_12]==1))+(([MIN]>=35)*([HOUR_1_12]==12)))?100:0
+
+09_h_two.png
+  ((([MIN]<35)*([HOUR_1_12]==2))+(([MIN]>=35)*([HOUR_1_12]==1)))?100:0
+
+10_h_three.png
+  ((([MIN]<35)*([HOUR_1_12]==3))+(([MIN]>=35)*([HOUR_1_12]==2)))?100:0
+
+11_h_four.png
+  ((([MIN]<35)*([HOUR_1_12]==4))+(([MIN]>=35)*([HOUR_1_12]==3)))?100:0
+
+12_h_five.png
+  ((([MIN]<35)*([HOUR_1_12]==5))+(([MIN]>=35)*([HOUR_1_12]==4)))?100:0
+
+13_h_six.png
+  ((([MIN]<35)*([HOUR_1_12]==6))+(([MIN]>=35)*([HOUR_1_12]==5)))?100:0
+
+14_h_seven.png
+  ((([MIN]<35)*([HOUR_1_12]==7))+(([MIN]>=35)*([HOUR_1_12]==6)))?100:0
+
+15_h_eight.png
+  ((([MIN]<35)*([HOUR_1_12]==8))+(([MIN]>=35)*([HOUR_1_12]==7)))?100:0
+
+16_h_nine.png
+  ((([MIN]<35)*([HOUR_1_12]==9))+(([MIN]>=35)*([HOUR_1_12]==8)))?100:0
+
+17_h_ten.png
+  ((([MIN]<35)*([HOUR_1_12]==10))+(([MIN]>=35)*([HOUR_1_12]==9)))?100:0
+
+18_h_eleven.png
+  ((([MIN]<35)*([HOUR_1_12]==11))+(([MIN]>=35)*([HOUR_1_12]==10)))?100:0
+
+19_h_twelve.png
+  ((([MIN]<35)*([HOUR_1_12]==12))+(([MIN]>=35)*([HOUR_1_12]==11)))?100:0
+
+20_dot1.png
+  ((([MIN]-floor([MIN]/5)*5)>=1))?100:0
+
+21_dot2.png
+  ((([MIN]-floor([MIN]/5)*5)>=2))?100:0
+
+22_dot3.png
+  ((([MIN]-floor([MIN]/5)*5)>=3))?100:0
+
+23_dot4.png
+  ((([MIN]-floor([MIN]/5)*5)>=4))?100:0
+

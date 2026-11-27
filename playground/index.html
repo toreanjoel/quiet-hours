@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>quiet hours — watch face playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:300;font-display:swap;src:url(fonts/inter-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:#141517;color:#eee;font:15px Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,350px);gap:30px}
+h1{font-weight:300;letter-spacing:.14em;margin:0}
+h2{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#888;margin:22px 0 4px}
+h2:first-child{margin-top:0}
+p{color:#999}
+.stage{display:flex;flex-direction:column;align-items:center}
+svg#face{display:block;width:432px;max-width:100%;height:auto;margin:10px auto}
+aside{background:#1e2024;border:1px solid #33363b;border-radius:16px;padding:20px;align-self:start}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+input[type=range]{width:48%;accent-color:#ffb547}
+input,select,button{font:inherit}
+select,input[type=time],input[type=number],button{background:#2b2e33;color:#fff;border:1px solid #474b52;border-radius:7px;padding:7px 9px}
+input[type=number]{width:90px}
+button{cursor:pointer}
+button:hover{background:#3a3e45}
+button.on{background:#ffb547;color:#1a1306;border-color:#ffb547}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row button{flex:1}
+output{color:#888;font-size:12px;min-width:34px;text-align:right}
+#phrase{text-align:center;font-size:22px;letter-spacing:.06em;margin:4px 0 0}
+#exact{text-align:center;color:#888;margin:4px 0}
+#warn{color:#ffb547;font-size:13px;text-align:center;min-height:18px;margin:0}
+.timebar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+hr{border:0;border-top:1px solid #33363b;margin:16px 0}
+.nofade *{transition:none!important}
+#face text,#face circle.c{transition:fill var(--fade,400ms) ease-in-out,fill-opacity var(--fade,400ms) ease-in-out,opacity var(--fade,400ms) ease-in-out}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<section class="stage">
+  <div style="align-self:flex-start">
+    <h1>quiet hours</h1>
+    <p style="margin:6px 0 0">lowercase word clock · design playground</p>
+  </div>
+  <svg id="face" viewBox="0 0 432 432" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Word clock">
+    <defs>
+      <clipPath id="clip"><circle cx="216" cy="216" r="216"/></clipPath>
+      <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur id="blur" stdDeviation="4"/></filter>
+    </defs>
+    <circle id="bg" cx="216" cy="216" r="216" fill="#0A0908"/>
+    <g clip-path="url(#clip)">
+      <g id="glowLayer" filter="url(#glow)"></g>
+      <g id="letters"></g>
+      <g id="dots"></g>
+    </g>
+  </svg>
+  <div id="phrase"></div>
+  <p id="exact"></p>
+  <p id="warn"></p>
+  <div class="timebar">
+    <button id="minus5">− 5 min</button>
+    <button id="plus1">+ 1 min</button>
+    <button id="plus5">+ 5 min</button>
+    <button id="play">▶ Play</button>
+    <button id="now">Now</button>
+  </div>
+</section>
+
+<aside>
+  <h2>Time</h2>
+  <label>Live clock <input id="live" type="checkbox" checked></label>
+  <label>Manual time <input id="manual" type="time" value="22:30"></label>
+  <label>Play step
+    <select id="playStep"><option value="1">1 min</option><option value="5" selected>5 min</option></select>
+  </label>
+  <label>Always-on preview <input id="aod" type="checkbox"></label>
+
+  <h2>Theme</h2>
+  <div class="row"><button id="themeAmber">Amber</button><button id="themeWhite">Daylight white</button></div>
+  <label>Lit letters <input id="active" type="color" value="#ffb547"></label>
+  <label>Unlit letters <input id="unlit" type="color" value="#ffb547"></label>
+  <label>Unlit brightness <output></output><input id="unlitOpacity" type="range" min="0" max="40" value="12"></label>
+  <label>Background <input id="background" type="color" value="#0a0908"></label>
+  <label>Glow <output></output><input id="glowAmt" type="range" min="0" max="12" step="0.5" value="4"></label>
+  <label>Fade (ms) <output></output><input id="fade" type="range" min="0" max="1200" step="50" value="400"></label>
+
+  <h2>Type</h2>
+  <label>Font
+    <select id="font">
+      <option value="'Inter', system-ui, sans-serif">Inter</option>
+      <option value="'DM Sans', system-ui, sans-serif">DM Sans</option>
+      <option value="'Manrope', system-ui, sans-serif">Manrope</option>
+      <option value="system-ui, sans-serif">System sans</option>
+      <option value="ui-monospace, Menlo, Consolas, monospace">Monospace</option>
+      <option value="Georgia, serif">Georgia</option>
+    </select>
+  </label>
+  <label>Font size <output></output><input id="size" type="range" min="14" max="40" value="27"></label>
+  <label>Weight <output></output><input id="weight" type="range" min="300" max="700" step="100" value="500"></label>
+  <label>Letter spacing <output></output><input id="xs" type="range" min="20" max="40" value="30"></label>
+  <label>Line spacing <output></output><input id="ys" type="range" min="20" max="40" value="30"></label>
+
+  <h2>Minute dots</h2>
+  <label>Dot size <output></output><input id="dotSize" type="range" min="1" max="7" step="0.25" value="3.25"></label>
+  <label>Dot spacing <output></output><input id="dotGap" type="range" min="8" max="34" value="18"></label>
+  <label>Gap below letters <output></output><input id="dotOffset" type="range" min="20" max="80" value="40"></label>
+
+  <h2>Preview &amp; export</h2>
+  <label>Preview zoom % <output></output><input id="zoom" type="range" min="50" max="160" step="5" value="100"></label>
+  <label>Watch resolution (px) <input id="res" type="number" min="200" max="1200" value="438"></label>
+  <div class="row"><button id="png1">PNG 1×</button><button id="png2">PNG 2×</button><button id="svgBtn">SVG</button></div>
+  <div class="row"><button id="strip">Showcase strip (4 times)</button></div>
+  <div class="row"><button id="pack">Watch Face Studio pack (.zip)</button></div>
+  <div class="row"><button id="saveDesign">Save design</button><button id="loadDesign">Load design</button><input id="designFile" type="file" accept=".json,application/json" hidden></div>
+  <div class="row"><button id="reset">Reset design</button></div>
+  <p style="font-size:13px">PNGs use the exact watch resolution and have transparent corners. 2× is for showcase images. The strip is a 16:9 image showing four times side by side. The Watch Face Studio pack has a background, one image per word and per dot (all full-frame, so they stack at 0,0), plus the opacity rules.</p>
+</aside>
+</main>
+
+<script>
+// ---------- grid & logic ----------
+const ROWS=['uhalfmr','yquarterd','twentyrtenm','fivegpastto','twelvexoneq','elevenyfour','threeueight','rsevenktenb','ninepfive','sixmtwo'];
+const WORDS={half:[1,2,5],quarter:[2,2,8],twenty:[3,1,6],mten:[3,8,10],mfive:[4,1,4],past:[4,6,9],to:[4,10,11],
+  twelve:[5,1,6],one:[5,8,10],eleven:[6,1,6],four:[6,8,11],three:[7,1,5],eight:[7,7,11],seven:[8,2,6],ten:[8,8,10],
+  nine:[9,1,4],five:[9,6,9],six:[10,1,3],two:[10,5,7]};
+const HOURS=['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
+const PHRASES=[[],['mfive','past'],['mten','past'],['quarter','past'],['twenty','past'],['twenty','mfive','past'],['half','past'],
+  ['twenty','mfive','to'],['twenty','to'],['quarter','to'],['mten','to'],['mfive','to']];
+const CX=216,CY=216,R=216;
+
+function litWords(h,m){return [...PHRASES[Math.floor(m/5)],HOURS[(h+(m>=35?1:0))%12]];}
+function litSet(h,m){const s=new Set();for(const w of litWords(h,m)){const [r,a,b]=WORDS[w];for(let c=a;c<=b;c++)s.add((r-1)+','+(c-1));}return s;}
+function phraseText(h,m){return litWords(h,m).map(w=>w==='mfive'?'five':w==='mten'?'ten':w).join(' ');}
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const val=id=>$(id).value, num=id=>Number($(id).value);
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
+const SETTINGS=['active','unlit','unlitOpacity','background','glowAmt','fade','font','size','weight','xs','ys','dotSize','dotGap','dotOffset','zoom','res','playStep'];
+const DEFAULTS=Object.fromEntries(SETTINGS.map(id=>[id,$(id).value]));
+
+function layout(){
+  const xs=num('xs'),ys=num('ys'),off=num('dotOffset');
+  const blockH=(ROWS.length-1)*ys+off;
+  const top=CY-blockH/2;
+  const cells=[];
+  ROWS.forEach((row,r)=>[...row].forEach((ch,c)=>cells.push({r,c,ch,x:CX+(c-(row.length-1)/2)*xs,y:top+r*ys})));
+  const dotY=top+(ROWS.length-1)*ys+off;
+  const dots=[0,1,2,3].map(i=>({x:CX+(i-1.5)*num('dotGap'),y:dotY}));
+  return {cells,dots};
+}
+
+// ---------- time state ----------
+let mins=22*60+30, playTimer=null;
+function currentTime(){
+  if($('live').checked){const d=new Date();return {h:d.getHours(),m:d.getMinutes()};}
+  return {h:Math.floor(mins/60)%24,m:mins%60};
+}
+function setManual(total){
+  mins=((total%1440)+1440)%1440;
+  $('live').checked=false;
+  $('manual').value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+  update();
+}
+
+// ---------- SVG build / update ----------
+let nodes={cells:[],dots:[]};
+function build(){
+  const svg=$('face');
+  svg.classList.add('nofade');
+  svg.style.setProperty('--fade',num('fade')+'ms');
+  svg.style.width=(432*num('zoom')/100)+'px';
+  $('bg').setAttribute('fill',val('background'));
+  $('blur').setAttribute('stdDeviation',num('glowAmt'));
+  $('glowLayer').style.display=num('glowAmt')>0?'':'none';
+  ['glowLayer','letters','dots'].forEach(id=>$(id).replaceChildren());
+  const L=layout(), font=val('font'), size=num('size'), weight=val('weight');
+  const common={'font-family':font,'font-size':size,'font-weight':weight,'text-anchor':'middle','dominant-baseline':'central'};
+  nodes.cells=L.cells.map(cell=>{
+    const g=el('text',{...common,x:cell.x,y:cell.y,fill:val('active')},$('glowLayer'));g.textContent=cell.ch;
+    const b=el('text',{...common,x:cell.x,y:cell.y},$('letters'));b.textContent=cell.ch;
+    return {...cell,g,b};
+  });
+  nodes.dots=L.dots.map(d=>({
+    g:el('circle',{class:'c',cx:d.x,cy:d.y,r:num('dotSize'),fill:val('active')},$('glowLayer')),
+    b:el('circle',{class:'c',cx:d.x,cy:d.y,r:num('dotSize')},$('dots'))
+  }));
+  // fit check: keep everything inside 93% of the radius
+  const half=size*0.5, limit=R*0.93;
+  const worst=Math.max(...L.cells.map(c=>Math.hypot(Math.abs(c.x-CX)+half*0.6,Math.abs(c.y-CY)+half)),
+                       ...L.dots.map(d=>Math.hypot(Math.abs(d.x-CX)+num('dotSize'),Math.abs(d.y-CY)+num('dotSize'))));
+  $('warn').textContent=worst>limit?'⚠ Some letters are too close to the edge — reduce size or spacing.':'';
+  update();
+  svg.getBoundingClientRect();
+  requestAnimationFrame(()=>svg.classList.remove('nofade'));
+  document.querySelectorAll('aside input[type=range]').forEach(e=>{const o=e.previousElementSibling;if(o&&o.tagName==='OUTPUT')o.value=e.value;});
+}
+
+let lastKey='';
+function update(){
+  const {h,m}=currentTime(), lit=litSet(h,m), aod=$('aod').checked;
+  const key=h+':'+m+':'+aod;
+  const active=val('active'), unlit=val('unlit'), uo=num('unlitOpacity')/100;
+  for(const n of nodes.cells){
+    const on=lit.has(n.r+','+n.c);
+    n.b.style.fill=on?active:unlit;
+    n.b.style.fillOpacity=on?(aod?0.5:1):(aod?0:uo);
+    n.g.style.opacity=on&&!aod?1:0;
+  }
+  nodes.dots.forEach((d,i)=>{
+    const on=i<m%5;
+    d.b.style.fill=on?active:unlit;
+    d.b.style.fillOpacity=on?(aod?0.5:1):(aod?0:uo);
+    d.g.style.opacity=on&&!aod?1:0;
+  });
+  if(key===lastKey)return; lastKey=key;
+  const p=phraseText(h,m), h12=(h%12)||12, ap=h<12?'am':'pm';
+  $('phrase').textContent=p;
+  $('exact').textContent=`${h12}:${String(m).padStart(2,'0')} ${ap} · ${m%5} minute dot${m%5===1?'':'s'}${aod?' · always-on':''}`;
+  $('face').setAttribute('aria-label',`${p}, plus ${m%5} minutes`);
+  if(!$('live').checked)$('manual').value=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+
+// ---------- canvas renderer (for PNG export) ----------
+function drawFace(ctx,ox,oy,size,h,m,{aod=false,corners='transparent'}={}){
+  const s=size/432, L=layout(), lit=litSet(h,m);
+  const active=val('active'), unlit=val('unlit'), uo=num('unlitOpacity')/100, glow=num('glowAmt');
+  ctx.save();
+  ctx.translate(ox,oy); ctx.scale(s,s);
+  if(corners!=='transparent'){ctx.fillStyle=corners;ctx.fillRect(0,0,432,432);}
+  ctx.beginPath(); ctx.arc(CX,CY,R,0,Math.PI*2); ctx.clip();
+  ctx.fillStyle=val('background'); ctx.fillRect(0,0,432,432);
+  ctx.font=`${val('weight')} ${num('size')}px ${val('font')}`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const dotOn=i=>i<m%5;
+  const drawAll=(pass)=>{
+    for(const c of L.cells){
+      const on=lit.has(c.r+','+c.c);
+      if(pass==='glow'&&!on)continue;
+      ctx.globalAlpha=pass==='glow'?1:(on?(aod?0.5:1):(aod?0:uo));
+      ctx.fillStyle=on?active:unlit;
+      ctx.fillText(c.ch,c.x,c.y);
+    }
+    L.dots.forEach((d,i)=>{
+      const on=dotOn(i);
+      if(pass==='glow'&&!on)return;
+      ctx.globalAlpha=pass==='glow'?1:(on?(aod?0.5:1):(aod?0:uo));
+      ctx.fillStyle=on?active:unlit;
+      ctx.beginPath(); ctx.arc(d.x,d.y,num('dotSize'),0,Math.PI*2); ctx.fill();
+    });
+  };
+  if(glow>0&&!aod){
+    ctx.save(); ctx.filter=`blur(${glow}px)`; drawAll('glow'); ctx.restore();
+  }
+  drawAll('base');
+  ctx.restore();
+}
+
+async function fontsReady(){
+  try{await document.fonts.load(`${val('weight')} ${num('size')}px ${val('font')}`);await document.fonts.ready;}catch(e){}
+}
+function download(canvas,name){
+  canvas.toBlob(b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);},'image/png');
+}
+function stamp(){const {h,m}=currentTime();return String(h).padStart(2,'0')+String(m).padStart(2,'0');}
+
+async function exportPNG(mult){
+  await fontsReady();
+  const size=Math.round(num('res')*mult), cv=document.createElement('canvas');
+  cv.width=cv.height=size;
+  const {h,m}=currentTime();
+  drawFace(cv.getContext('2d'),0,0,size,h,m,{aod:$('aod').checked});
+  download(cv,`quiet-hours-${stamp()}-${size}px${$('aod').checked?'-aod':''}.png`);
+}
+
+async function stripCanvas(){
+  await fontsReady();
+  const W=3200,H=1800,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#050404';ctx.fillRect(0,0,W,H);
+  const times=[[23,5],[14,30],[18,45],[21,52]], face=640, gap=(W-4*face)/5, y=(H-face)/2-60;
+  times.forEach(([h,m],i)=>{
+    const x=gap+i*(face+gap);
+    drawFace(ctx,x,y,face,h,m);
+    ctx.save();ctx.strokeStyle='rgba(255,220,170,.07)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+face/2,y+face/2,face/2-1,0,Math.PI*2);ctx.stroke();ctx.restore();
+    ctx.save();
+    ctx.fillStyle='rgba(235,228,215,.55)';ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.font=`300 38px 'Inter', system-ui, sans-serif`;
+    ctx.fillText(phraseText(h,m),x+face/2,y+face+60);
+    ctx.fillStyle='rgba(235,228,215,.3)';ctx.font=`400 28px 'Inter', system-ui, sans-serif`;
+    ctx.fillText(`${(h%12)||12}:${String(m).padStart(2,'0')}`,x+face/2,y+face+114);
+    ctx.restore();
+  });
+  return cv;
+}
+async function exportStrip(){download(await stripCanvas(),'quiet-hours-showcase-strip.png');}
+
+function exportSVG(){
+  const clone=$('face').cloneNode(true), res=num('res');
+  clone.removeAttribute('style');clone.removeAttribute('class');
+  clone.setAttribute('width',res);clone.setAttribute('height',res);
+  clone.querySelectorAll('[style]').forEach(n=>{
+    // turn inline styles into plain attributes so other apps read them
+    const st=n.style;
+    if(st.fill)n.setAttribute('fill',st.fill);
+    if(st.fillOpacity!=='')n.setAttribute('fill-opacity',st.fillOpacity);
+    if(st.opacity!=='')n.setAttribute('opacity',st.opacity);
+    if(st.display==='none')n.setAttribute('display','none');
+    n.removeAttribute('style');
+  });
+  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`quiet-hours-${stamp()}.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+
+
+// ---------- Watch Face Studio pack ----------
+// One rule per layer, pasted into that layer's opacity field in Watch Face Studio.
+function wfsRules(){
+  const r={
+    m_half:'([MIN]>=30)*([MIN]<35)',
+    m_quarter:'(([MIN]>=15)*([MIN]<20))+(([MIN]>=45)*([MIN]<50))',
+    m_twenty:'(([MIN]>=20)*([MIN]<30))+(([MIN]>=35)*([MIN]<45))',
+    m_ten:'(([MIN]>=10)*([MIN]<15))+(([MIN]>=50)*([MIN]<55))',
+    m_five:'(([MIN]>=5)*([MIN]<10))+(([MIN]>=25)*([MIN]<30))+(([MIN]>=35)*([MIN]<40))+([MIN]>=55)',
+    past:'([MIN]>=5)*([MIN]<35)',
+    to:'([MIN]>=35)'
+  };
+  HOURS.forEach((w,i)=>{const n=i||12, prev=n===1?12:n-1; r['h_'+w]=`(([MIN]<35)*([HOUR_1_12]==${n}))+(([MIN]>=35)*([HOUR_1_12]==${prev}))`;});
+  for(let k=1;k<=4;k++)r['dot'+k]=`(([MIN]-floor([MIN]/5)*5)>=${k})`;
+  for(const k in r)r[k]=`(${r[k]})?100:0`;
+  return r;
+}
+const LAYERS=[['m_half','half'],['m_quarter','quarter'],['m_twenty','twenty'],['m_ten','mten'],['m_five','mfive'],['past','past'],['to','to'],
+  ...HOURS.slice(1).concat('twelve').map(w=>['h_'+w,w])];
+
+// draw one layer: background (all letters dim) or a single lit word / dot with glow
+function drawLayer(ctx,size,{background=false,cells=null,dot=-1}){
+  const s=size/432, L=layout(), active=val('active'), glow=num('glowAmt');
+  ctx.save(); ctx.scale(s,s);
+  ctx.beginPath(); ctx.arc(CX,CY,R,0,Math.PI*2); ctx.clip();
+  ctx.font=`${val('weight')} ${num('size')}px ${val('font')}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(background){
+    ctx.fillStyle=val('background'); ctx.fillRect(0,0,432,432);
+    ctx.globalAlpha=num('unlitOpacity')/100; ctx.fillStyle=val('unlit');
+    for(const c of L.cells)ctx.fillText(c.ch,c.x,c.y);
+    for(const d of L.dots){ctx.beginPath();ctx.arc(d.x,d.y,num('dotSize'),0,Math.PI*2);ctx.fill();}
+  }else{
+    const paint=()=>{
+      ctx.fillStyle=active;
+      if(cells)for(const c of L.cells)if(cells.has(c.r+','+c.c))ctx.fillText(c.ch,c.x,c.y);
+      if(dot>=0){const d=L.dots[dot];ctx.beginPath();ctx.arc(d.x,d.y,num('dotSize'),0,Math.PI*2);ctx.fill();}
+    };
+    if(glow>0){ctx.save();ctx.filter=`blur(${glow}px)`;paint();ctx.restore();}
+    paint();
+  }
+  ctx.restore();
+}
+function wordCells(key){const [r,a,b]=WORDS[key],s=new Set();for(let c=a;c<=b;c++)s.add((r-1)+','+(c-1));return s;}
+const canvasBytes=cv=>new Promise(res=>cv.toBlob(b=>b.arrayBuffer().then(a=>res(new Uint8Array(a))),'image/png'));
+
+// minimal "stored" zip writer (no compression; PNGs are already compressed)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
+  for(const f of files){
+    const name=enc.encode(f.name), data=f.data, crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);
+    h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);
+    c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,offset,true);
+    central.push(new Uint8Array(c.buffer),name);
+    offset+=30+name.length+data.length;
+  }
+  const size=central.reduce((a,b)=>a+b.length,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,offset,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+
+async function packFiles(){
+  await fontsReady();
+  const res=num('res'), files=[], rules=wfsRules(), enc=new TextEncoder();
+  const layer=async opts=>{const cv=document.createElement('canvas');cv.width=cv.height=res;drawLayer(cv.getContext('2d'),res,opts);return canvasBytes(cv);};
+  files.push({name:'00_background.png',data:await layer({background:true})});
+  let i=1;
+  for(const [name,key] of LAYERS)files.push({name:`${String(i++).padStart(2,'0')}_${name}.png`,data:await layer({cells:wordCells(key)})});
+  for(let k=0;k<4;k++)files.push({name:`${String(i++).padStart(2,'0')}_dot${k+1}.png`,data:await layer({dot:k})});
+  const prev=document.createElement('canvas');prev.width=prev.height=res;drawFace(prev.getContext('2d'),0,0,res,22,32);
+  files.push({name:'preview_half-past-ten.png',data:await canvasBytes(prev)});
+  let txt=`quiet hours — Watch Face Studio opacity rules\nCanvas: ${res}x${res}. Put every image at x=0, y=0, size ${res}x${res}.\nLayer order: 00_background at the bottom, everything else above it.\nPaste each rule into that layer's Opacity field (Tags).\n\n`;
+  let n=1;
+  for(const [name] of LAYERS)txt+=`${String(n++).padStart(2,'0')}_${name}.png\n  ${rules[name]}\n\n`;
+  for(let k=1;k<=4;k++)txt+=`${String(n++).padStart(2,'0')}_dot${k}.png\n  ${rules['dot'+k]}\n\n`;
+  files.push({name:'opacity-rules.txt',data:enc.encode(txt)});
+  return files;
+}
+async function buildPack(){return makeZip(await packFiles());}
+async function exportPack(){
+  const blob=await buildPack(),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=`quiet-hours-wfs-pack-${num('res')}px.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+
+// ---------- themes, persistence ----------
+const THEMES={
+  amber:{active:'#ffb547',unlit:'#ffb547',unlitOpacity:12,background:'#0a0908',glowAmt:4},
+  white:{active:'#f4f1ea',unlit:'#f4f1ea',unlitOpacity:10,background:'#000000',glowAmt:3}
+};
+function applyTheme(t){for(const k in THEMES[t])$(k).value=THEMES[t][k];save();build();}
+function save(){try{localStorage.setItem('quietHours',JSON.stringify(Object.fromEntries(SETTINGS.map(id=>[id,$(id).value]))));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('quietHours')||'null');if(s)for(const id of SETTINGS)if(id in s)$(id).value=s[id];}catch(e){}}
+
+// ---------- wiring ----------
+SETTINGS.forEach(id=>$(id).addEventListener('input',()=>{save();build();}));
+$('live').addEventListener('input',()=>{if(!$('live').checked){const {h,m}=(()=>{const d=new Date();return {h:d.getHours(),m:d.getMinutes()};})();mins=h*60+m;}stopPlay();update();});
+$('manual').addEventListener('input',()=>{const [h,m]=$('manual').value.split(':').map(Number);if(Number.isFinite(m))setManual(h*60+m);});
+$('aod').addEventListener('input',update);
+$('minus5').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m-5);};
+$('plus1').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m+1);};
+$('plus5').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m+5);};
+$('now').onclick=()=>{stopPlay();$('live').checked=true;update();};
+function stopPlay(){if(playTimer){clearInterval(playTimer);playTimer=null;}$('play').textContent='▶ Play';$('play').classList.remove('on');}
+$('play').onclick=()=>{
+  if(playTimer)return stopPlay();
+  const {h,m}=currentTime();setManual(h*60+m);
+  $('play').textContent='❚❚ Pause';$('play').classList.add('on');
+  playTimer=setInterval(()=>setManual(mins+num('playStep')),Math.max(600,num('fade')+400));
+};
+$('themeAmber').onclick=()=>applyTheme('amber');
+$('themeWhite').onclick=()=>applyTheme('white');
+$('reset').onclick=()=>{for(const id of SETTINGS)$(id).value=DEFAULTS[id];try{localStorage.removeItem('quietHours');}catch(e){}build();};
+$('png1').onclick=()=>exportPNG(1);
+$('png2').onclick=()=>exportPNG(2);
+$('svgBtn').onclick=exportSVG;
+$('strip').onclick=exportStrip;
+$('pack').onclick=exportPack;
+
+
+// ---------- design files (design.json) + API for tools/export.mjs ----------
+const DESIGN_VERSION=1;
+function currentDesign(name){
+  const settings=Object.fromEntries(SETTINGS.filter(id=>!['zoom','playStep'].includes(id)).map(id=>[id,$(id).type==='range'||$(id).type==='number'?Number($(id).value):$(id).value]));
+  return {name:name||'galaxy-watch-8-40mm',version:DESIGN_VERSION,settings};
+}
+function applyDesign(d){
+  const s=(d&&d.settings)||{};
+  for(const id of SETTINGS)if(id in s)$(id).value=s[id];
+  save();build();
+}
+function saveDesign(){
+  let name='galaxy-watch-8-40mm';
+  try{name=JSON.parse(localStorage.getItem('quietHoursName')||'null')||name;}catch(e){}
+  const blob=new Blob([JSON.stringify(currentDesign(name),null,2)+'\n'],{type:'application/json'});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='design.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+$('saveDesign').onclick=saveDesign;
+$('loadDesign').onclick=()=>$('designFile').click();
+$('designFile').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{const d=JSON.parse(await f.text());applyDesign(d);try{localStorage.setItem('quietHoursName',JSON.stringify(d.name||''));}catch(_){}}
+  catch(err){$('warn').textContent='⚠ That file is not a valid design.json';}
+  e.target.value='';
+};
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);};
+window.quietHours={
+  applyDesign, currentDesign, wfsRules, litWords, LAYERS,
+  async pack(){return (await packFiles()).map(f=>({name:f.name,base64:b64(f.data)}));},
+  async strip(){return b64(await canvasBytes(await stripCanvas()));},
+  async face(h,m,{size,aod=false}={}){await fontsReady();const n=size||num('res'),cv=document.createElement('canvas');cv.width=cv.height=n;drawFace(cv.getContext('2d'),0,0,n,h,m,{aod});return b64(await canvasBytes(cv));}
+};
+
+load();
+build();
+document.fonts&&document.fonts.ready.then(build);
+setInterval(()=>{if($('live').checked)update();},1000);
+</script>
+</body>
+</html>

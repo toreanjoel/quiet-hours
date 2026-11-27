@@ -1,0 +1,21 @@
+{
+  "name": "galaxy-watch-8-40mm",
+  "version": 1,
+  "settings": {
+    "active": "#ffb547",
+    "unlit": "#ffb547",
+    "unlitOpacity": 12,
+    "background": "#0a0908",
+    "glowAmt": 4,
+    "fade": 400,
+    "font": "'Inter', system-ui, sans-serif",
+    "size": 27,
+    "weight": 500,
+    "xs": 30,
+    "ys": 30,
+    "dotSize": 3.25,
+    "dotGap": 18,
+    "dotOffset": 40,
+    "res": 438
+  }
+}

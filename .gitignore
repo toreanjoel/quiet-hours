@@ -1,0 +1,28 @@
+# Signing keys — never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore*
+key.properties
+
+# Build output (attach builds to GitHub Releases instead)
+*.apk
+*.aab
+build/
+out/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Playground exports dropped in the repo by accident
+quiet-hours-*.png
+quiet-hours-*.svg
+quiet-hours-wfs-pack-*.zip
+
+# Node
+node_modules/
