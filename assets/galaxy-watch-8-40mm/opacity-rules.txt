@@ -1,5 +1,5 @@
 quiet hours — Watch Face Studio opacity rules
-Canvas: 438x438. Put every image at x=0, y=0, size 438x438.
+Canvas: 450x450. Put every image at x=0, y=0, size 450x450.
 Layer order: 00_background at the bottom, everything else above it.
 Paste each rule into that layer's Opacity field (Tags).
 
