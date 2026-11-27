@@ -4,6 +4,23 @@ This takes about 20–30 minutes. You'll stack 24 images on top of each other an
 
 Watch Face Studio's menus change a little between versions. If a button below has a slightly different name, look for the closest match.
 
+## Shortcut: open the ready-made project
+
+`quiet_hours.wfs` in this folder is the finished project: the background, every word and dot layer with its rule, and the always-on version. Open it in Watch Face Studio and go straight to [step 6](#6-run-it-on-your-watch).
+
+The main canvas draws every layer at once, so all the words look lit there. To see the real face, use the **Run** preview and change its time.
+
+After you change the design, rebuild the project:
+
+```bash
+npm run export
+npm run wfs
+```
+
+`npm run wfs` first copies the existing `quiet_hours.wfs` to `backups/`. Changes you made inside Watch Face Studio are kept in that backup, but they are not carried over into the new file.
+
+The rest of this page builds the same project by hand.
+
 ## Before you start
 
 - Install Watch Face Studio (see the main [README](../README.md)).

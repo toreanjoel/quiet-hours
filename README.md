@@ -32,6 +32,7 @@ seven                   7:00
 | `watch-face-studio/` | Step-by-step guide to building the face in Samsung's Watch Face Studio. |
 | `docs/spec.md` | The full design spec: grid, time logic and visual style. |
 | `tools/export.mjs` | `npm run export`: renders every image from `design.json` without opening a browser. |
+| `tools/build-wfs.mjs` | `npm run wfs`: builds `watch-face-studio/quiet_hours.wfs`, a ready-to-open Watch Face Studio project, from the image pack. |
 | `tools/check.py` | Checks that the grid and every opacity rule are correct for all 1,440 minutes of the day. |
 
 ---
@@ -65,7 +66,9 @@ If you're happy with the default amber look, skip this and use `assets/wfs-450/`
 
 ### 3. Build the face in Watch Face Studio
 
-Follow **[watch-face-studio/BUILD.md](watch-face-studio/BUILD.md)**. In short:
+The quick way: open the ready-made `watch-face-studio/quiet_hours.wfs` in Watch Face Studio and skip to step 4. If you changed the design, run `npm run wfs` first to rebuild it.
+
+To build it by hand, follow **[watch-face-studio/BUILD.md](watch-face-studio/BUILD.md)**. In short:
 
 1. Create a new project.
 2. Add `00_background.png`, then every word and dot image on top, all at x = 0, y = 0.
