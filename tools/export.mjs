@@ -60,7 +60,7 @@ try {
   const files = await page.evaluate(() => window.quietHours.pack());
   fs.mkdirSync(outDir, { recursive: true });
   for (const f of fs.readdirSync(outDir)) {              // clear out the previous export
-    if (/^(\d\d_.*|preview_.*)\.png$|^opacity-rules\.txt$/.test(f)) fs.rmSync(path.join(outDir, f));
+    if (/^(\d\d_.*|preview_.*)\.png$|^(opacity-rules\.txt|battery\.json)$/.test(f)) fs.rmSync(path.join(outDir, f));
   }
   for (const f of files) fs.writeFileSync(path.join(outDir, f.name), Buffer.from(f.base64, 'base64'));
 

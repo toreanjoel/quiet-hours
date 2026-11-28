@@ -68,21 +68,22 @@ The face uses 12-hour time and rounds minutes **down** to the nearest 5.
 
 | Element | Value |
 |---|---|
-| Background | `#0A0908` (warm near-black) |
-| Lit letters | `#FFB547` amber, soft glow of the same colour |
-| Unlit letters | same amber at 12% opacity |
+| Background | `#000000` |
+| Lit letters | `#F5F5F5` white, no glow |
+| Unlit letters | same white at 10% opacity |
 | Font | Inter, weight 500, lowercase |
 | Spacing | square cells, letter about 60% of cell height |
 | Change | 400 ms fade (playground only; Watch Face Studio switches instantly) |
-| Always-on | unlit letters and dots hidden; lit words at 50%, no glow |
-| Alternative theme | "Daylight white": `#F4F1EA`, unlit 10%, black background |
+| Battery | ring 1.5 thick just inside the edge, drawn clockwise from 12 o'clock for the charge left; small icon and percent at the top centre; all at 60% brightness; `#FF5F56` below 15% |
+| Always-on | unlit letters, dots that are off and the battery indicator hidden; lit words at 50%, no glow |
+| Alternative theme | "Amber": `#FFB547`, unlit 12%, `#0A0908` background |
 
 Lit and unlit letters are identical in size, weight and position. Only brightness and glow change.
 
 ## Showcase images
 
 - Render the face in code (the playground) rather than with an image generator, which scrambles letters.
-- Mood: calm, editorial, premium. Use near-black, amber, bronze and charcoal, with no blue tints or neon.
+- Mood: calm, editorial, premium. Use black, white and charcoal, with no blue tints or neon.
 - Suggested shots:
   - a hero shot at a 3/4 angle on dark stone
   - a straight-on close-up

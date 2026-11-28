@@ -19,7 +19,7 @@ npm run wfs
 
 `npm run wfs` first copies the existing `quiet_hours.wfs` to `backups/`. Changes you made inside Watch Face Studio are kept in that backup, but they are not carried over into the new file.
 
-The rest of this page builds the same project by hand.
+The ready-made project also has the battery indicator (ring, icon and percent). The rest of this page builds the word clock by hand and does not cover the battery layers.
 
 ## Before you start
 

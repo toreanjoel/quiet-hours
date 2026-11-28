@@ -1,0 +1,21 @@
+{
+  "lowBelow": 15,
+  "color": "#f5f5f5",
+  "lowColor": "#ff5f56",
+  "opacity": 60,
+  "ring": {
+    "inset": 4.17,
+    "thickness": 1.56
+  },
+  "icon": {
+    "file": "24_battery.png",
+    "lowFile": "25_battery_low.png"
+  },
+  "text": {
+    "x": 224.22,
+    "y": 19.53,
+    "width": 56.25,
+    "height": 23.44,
+    "size": 15.63
+  }
+}

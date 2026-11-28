@@ -16,6 +16,7 @@ seven                   7:00
 - **Words only.** No "it is", no "o'clock", no am/pm.
 - **Changes every 5 minutes.** Four small dots under the letters show the extra 1–4 minutes.
 - **Always reads in order.** Every time reads left to right, top to bottom.
+- **Battery at a glance.** A very thin ring round the edge shows the charge left, with a small icon and percent at the top. It turns slightly red below 15%.
 - **Always-on mode** shows only the lit words, dimmed, to save battery.
 
 ![four sample times](docs/images/showcase-strip.png)
@@ -60,7 +61,7 @@ Open `playground/index.html` in Chrome, Edge or Safari and change the colour, fo
 - click **Watch Face Studio pack (.zip)** to download the images, or
 - click **Save design**, put `design.json` in the repo root, and run `npm run export` (see [Export from the command line](#export-from-the-command-line)).
 
-If you're happy with the default amber look, skip this and use `assets/wfs-450/`.
+If you're happy with the default white look, skip this and use `assets/wfs-450/`.
 
 > Watch Face Studio's round canvas is always 450×450, whatever watch you have. It scales that canvas to the watch's real screen (438×438 on a Galaxy Watch 8 40mm), so the 450×450 pack works as it is. You only need to change **Watch resolution (px)** if you want images at another size.
 

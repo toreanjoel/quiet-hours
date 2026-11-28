@@ -61,6 +61,7 @@ hr{border:0;border-top:1px solid #33363b;margin:16px 0}
       <g id="glowLayer" filter="url(#glow)"></g>
       <g id="letters"></g>
       <g id="dots"></g>
+      <g id="battery"></g>
     </g>
   </svg>
   <div id="phrase"></div>
@@ -83,14 +84,15 @@ hr{border:0;border-top:1px solid #33363b;margin:16px 0}
     <select id="playStep"><option value="1">1 min</option><option value="5" selected>5 min</option></select>
   </label>
   <label>Always-on preview <input id="aod" type="checkbox"></label>
+  <label>Battery preview % <output></output><input id="battLevel" type="range" min="0" max="100" value="82"></label>
 
   <h2>Theme</h2>
   <div class="row"><button id="themeAmber">Amber</button><button id="themeWhite">Daylight white</button></div>
-  <label>Lit letters <input id="active" type="color" value="#ffb547"></label>
-  <label>Unlit letters <input id="unlit" type="color" value="#ffb547"></label>
-  <label>Unlit brightness <output></output><input id="unlitOpacity" type="range" min="0" max="40" value="12"></label>
-  <label>Background <input id="background" type="color" value="#0a0908"></label>
-  <label>Glow <output></output><input id="glowAmt" type="range" min="0" max="12" step="0.5" value="4"></label>
+  <label>Lit letters <input id="active" type="color" value="#f5f5f5"></label>
+  <label>Unlit letters <input id="unlit" type="color" value="#f5f5f5"></label>
+  <label>Unlit brightness <output></output><input id="unlitOpacity" type="range" min="0" max="40" value="10"></label>
+  <label>Background <input id="background" type="color" value="#000000"></label>
+  <label>Glow <output></output><input id="glowAmt" type="range" min="0" max="12" step="0.5" value="0"></label>
   <label>Fade (ms) <output></output><input id="fade" type="range" min="0" max="1200" step="50" value="400"></label>
 
   <h2>Type</h2>
@@ -104,16 +106,23 @@ hr{border:0;border-top:1px solid #33363b;margin:16px 0}
       <option value="Georgia, serif">Georgia</option>
     </select>
   </label>
-  <label>Font size <output></output><input id="size" type="range" min="14" max="40" value="27"></label>
+  <label>Font size <output></output><input id="size" type="range" min="14" max="40" value="30"></label>
   <label>Weight <output></output><input id="weight" type="range" min="300" max="700" step="100" value="500"></label>
-  <label>Letter spacing <output></output><input id="xs" type="range" min="20" max="40" value="30"></label>
-  <label>Line spacing <output></output><input id="ys" type="range" min="20" max="40" value="30"></label>
-  <label>Vertical position <output></output><input id="yShift" type="range" min="-40" max="40" value="-15"></label>
+  <label>Letter spacing <output></output><input id="xs" type="range" min="20" max="40" value="31"></label>
+  <label>Line spacing <output></output><input id="ys" type="range" min="20" max="40" value="31"></label>
+  <label>Vertical position <output></output><input id="yShift" type="range" min="-40" max="40" value="-12"></label>
 
   <h2>Minute dots</h2>
   <label>Dot size <output></output><input id="dotSize" type="range" min="1" max="7" step="0.25" value="3.25"></label>
   <label>Dot spacing <output></output><input id="dotGap" type="range" min="8" max="34" value="18"></label>
   <label>Gap below letters <output></output><input id="dotOffset" type="range" min="20" max="80" value="40"></label>
+
+  <h2>Battery</h2>
+  <label>Show battery <select id="battShow"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label>Brightness % <output></output><input id="battOpacity" type="range" min="10" max="100" step="5" value="60"></label>
+  <label>Ring thickness <output></output><input id="battThickness" type="range" min="0.5" max="4" step="0.25" value="1.5"></label>
+  <label>Icon &amp; percent size % <output></output><input id="battScale" type="range" min="80" max="200" step="5" value="150"></label>
+  <label>Low battery colour <input id="battLow" type="color" value="#ff5f56"></label>
 
   <h2>Preview &amp; export</h2>
   <label>Preview zoom % <output></output><input id="zoom" type="range" min="50" max="160" step="5" value="100"></label>
@@ -146,7 +155,7 @@ function phraseText(h,m){return litWords(h,m).map(w=>w==='mfive'?'five':w==='mte
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const val=id=>$(id).value, num=id=>Number($(id).value);
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
-const SETTINGS=['yShift','active','unlit','unlitOpacity','background','glowAmt','fade','font','size','weight','xs','ys','dotSize','dotGap','dotOffset','zoom','res','playStep'];
+const SETTINGS=['yShift','active','unlit','unlitOpacity','background','glowAmt','fade','font','size','weight','xs','ys','dotSize','dotGap','dotOffset','battShow','battOpacity','battThickness','battScale','battLow','zoom','res','playStep'];
 const DEFAULTS=Object.fromEntries(SETTINGS.map(id=>[id,$(id).value]));
 
 function layout(){
@@ -158,6 +167,53 @@ function layout(){
   const dotY=top+(ROWS.length-1)*ys+off;
   const dots=[0,1,2,3].map(i=>({x:CX+(i-1.5)*num('dotGap'),y:dotY}));
   return {cells,dots};
+}
+
+// ---------- battery indicator ----------
+// A thin ring round the edge (the remaining charge, clockwise from 12 o'clock) plus a small
+// icon and percent at the top. Hidden in always-on mode. Below BATT.low % it uses the low colour.
+const BATT={y:30,iconW:15,iconH:8,nubW:1.5,nubH:3.5,gap:4,size:10,pairW:42,textW:36,inset:4,low:15};
+const battOn=()=>val('battShow')==='on';
+const battColor=level=>level<BATT.low?val('battLow'):val('active');
+function battLayout(){
+  // k scales the icon and the percent together; the pair stays centred on the top of the face
+  const k=num('battScale')/100, t=num('battThickness'), w=BATT.iconW*k, h=BATT.iconH*k, nubW=BATT.nubW*k, x=CX-BATT.pairW*k/2;
+  return {k, size:BATT.size*k, textW:BATT.textW*k,
+    icon:{x,y:BATT.y-h/2,w,h,nubW,nubH:BATT.nubH*k},
+    text:{x:x+w+nubW+BATT.gap*k,y:BATT.y}, ring:{r:R-BATT.inset-t/2,t}};
+}
+function buildBattery(){
+  const B=battLayout(), g=$('battery');
+  const ring=el('circle',{cx:CX,cy:CY,r:B.ring.r,fill:'none','stroke-width':B.ring.t,transform:`rotate(-90 ${CX} ${CY})`},g);
+  const icon=el('g',{},g);
+  const I=B.icon, k=B.k;
+  el('rect',{x:I.x+.5*k,y:I.y+.5*k,width:I.w-k,height:I.h-k,rx:2*k,fill:'none','stroke-width':k},icon);
+  el('rect',{x:I.x+2.25*k,y:I.y+2.25*k,width:I.w-4.5*k,height:I.h-4.5*k,rx:.75*k,stroke:'none'},icon);
+  el('rect',{x:I.x+I.w+.25*k,y:BATT.y-I.nubH/2,width:I.nubW,height:I.nubH,rx:.6*k,stroke:'none'},icon);
+  const text=el('text',{x:B.text.x,y:B.text.y,'font-family':val('font'),'font-size':B.size,'font-weight':500,'dominant-baseline':'central'},g);
+  nodes.batt={g,ring,icon,text,len:2*Math.PI*B.ring.r};
+}
+function updateBattery(aod){
+  const b=nodes.batt; if(!b)return;
+  const level=num('battLevel'), c=battColor(level);
+  b.g.style.display=battOn()&&!aod?'':'none';
+  b.g.setAttribute('opacity',num('battOpacity')/100);
+  b.ring.setAttribute('stroke',c);
+  b.ring.setAttribute('stroke-dasharray',`${b.len*level/100} ${b.len}`);
+  b.icon.setAttribute('fill',c); b.icon.setAttribute('stroke',c);
+  b.text.setAttribute('fill',c); b.text.textContent=level+'%';
+}
+function drawBattery(ctx,level,{ring=true,icon=true,text=true,color=battColor(level),alpha=num('battOpacity')/100}={}){
+  const B=battLayout(), I=B.icon, k=B.k;
+  ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle=ctx.strokeStyle=color;
+  if(ring&&level>0){ctx.lineWidth=B.ring.t;ctx.beginPath();ctx.arc(CX,CY,B.ring.r,-Math.PI/2,-Math.PI/2+Math.PI*2*level/100);ctx.stroke();}
+  if(icon){
+    ctx.lineWidth=k;ctx.beginPath();ctx.roundRect(I.x+.5*k,I.y+.5*k,I.w-k,I.h-k,2*k);ctx.stroke();
+    ctx.beginPath();ctx.roundRect(I.x+2.25*k,I.y+2.25*k,I.w-4.5*k,I.h-4.5*k,.75*k);ctx.fill();
+    ctx.beginPath();ctx.roundRect(I.x+I.w+.25*k,BATT.y-I.nubH/2,I.nubW,I.nubH,.6*k);ctx.fill();
+  }
+  if(text){ctx.font=`500 ${B.size}px ${val('font')}`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(level+'%',B.text.x,B.text.y);}
+  ctx.restore();
 }
 
 // ---------- time state ----------
@@ -174,7 +230,7 @@ function setManual(total){
 }
 
 // ---------- SVG build / update ----------
-let nodes={cells:[],dots:[]};
+let nodes={cells:[],dots:[],batt:null};
 function build(){
   const svg=$('face');
   svg.classList.add('nofade');
@@ -183,7 +239,8 @@ function build(){
   $('bg').setAttribute('fill',val('background'));
   $('blur').setAttribute('stdDeviation',num('glowAmt'));
   $('glowLayer').style.display=num('glowAmt')>0?'':'none';
-  ['glowLayer','letters','dots'].forEach(id=>$(id).replaceChildren());
+  ['glowLayer','letters','dots','battery'].forEach(id=>$(id).replaceChildren());
+  buildBattery();
   const L=layout(), font=val('font'), size=num('size'), weight=val('weight');
   const common={'font-family':font,'font-size':size,'font-weight':weight,'text-anchor':'middle','dominant-baseline':'central'};
   nodes.cells=L.cells.map(cell=>{
@@ -210,6 +267,7 @@ let lastKey='';
 function update(){
   const {h,m}=currentTime(), lit=litSet(h,m), aod=$('aod').checked;
   const key=h+':'+m+':'+aod;
+  updateBattery(aod);
   const active=val('active'), unlit=val('unlit'), uo=num('unlitOpacity')/100;
   for(const n of nodes.cells){
     const on=lit.has(n.r+','+n.c);
@@ -263,6 +321,7 @@ function drawFace(ctx,ox,oy,size,h,m,{aod=false,corners='transparent'}={}){
     ctx.save(); ctx.filter=`blur(${glow}px)`; drawAll('glow'); ctx.restore();
   }
   drawAll('base');
+  if(battOn()&&!aod)drawBattery(ctx,num('battLevel'));
   ctx.restore();
 }
 
@@ -398,6 +457,19 @@ async function packFiles(){
   let i=1;
   for(const [name,key] of LAYERS)files.push({name:`${String(i++).padStart(2,'0')}_${name}.png`,data:await layer({cells:wordCells(key)})});
   for(let k=0;k<4;k++)files.push({name:`${String(i++).padStart(2,'0')}_dot${k+1}.png`,data:await layer({dot:k})});
+  if(battOn()){
+    // the icon is an image; the ring and the percent are native Watch Face Studio layers placed from battery.json
+    const icon=async color=>{const cv=document.createElement('canvas');cv.width=cv.height=res;const ctx=cv.getContext('2d');ctx.scale(res/432,res/432);drawBattery(ctx,100,{ring:false,text:false,color,alpha:1});return canvasBytes(cv);};
+    const iconFile=`${String(i++).padStart(2,'0')}_battery.png`, lowFile=`${String(i++).padStart(2,'0')}_battery_low.png`;
+    files.push({name:iconFile,data:await icon(val('active'))},{name:lowFile,data:await icon(val('battLow'))});
+    const B=battLayout(), px=v=>Math.round(v*res/432*100)/100;
+    files.push({name:'battery.json',data:enc.encode(JSON.stringify({
+      lowBelow:BATT.low,color:val('active'),lowColor:val('battLow'),opacity:num('battOpacity'),
+      ring:{inset:px(BATT.inset),thickness:px(B.ring.t)},
+      icon:{file:iconFile,lowFile},
+      text:{x:px(B.text.x),y:px(BATT.y-B.size*.75),width:px(B.textW),height:px(B.size*1.5),size:px(B.size)}
+    },null,2)+'\n')});
+  }
   const prev=document.createElement('canvas');prev.width=prev.height=res;drawFace(prev.getContext('2d'),0,0,res,22,32);
   files.push({name:'preview_half-past-ten.png',data:await canvasBytes(prev)});
   let txt=`quiet hours — Watch Face Studio opacity rules\nCanvas: ${res}x${res}. Put every image at x=0, y=0, size ${res}x${res}.\nLayer order: 00_background at the bottom, everything else above it.\nPaste each rule into that layer's Opacity field (Tags).\n\n`;
@@ -416,7 +488,7 @@ async function exportPack(){
 // ---------- themes, persistence ----------
 const THEMES={
   amber:{active:'#ffb547',unlit:'#ffb547',unlitOpacity:12,background:'#0a0908',glowAmt:4},
-  white:{active:'#f4f1ea',unlit:'#f4f1ea',unlitOpacity:10,background:'#000000',glowAmt:3}
+  white:{active:'#f5f5f5',unlit:'#f5f5f5',unlitOpacity:10,background:'#000000',glowAmt:3}
 };
 function applyTheme(t){for(const k in THEMES[t])$(k).value=THEMES[t][k];save();build();}
 function save(){try{localStorage.setItem('quietHours',JSON.stringify(Object.fromEntries(SETTINGS.map(id=>[id,$(id).value]))));}catch(e){}}
@@ -427,6 +499,7 @@ SETTINGS.forEach(id=>$(id).addEventListener('input',()=>{save();build();}));
 $('live').addEventListener('input',()=>{if(!$('live').checked){const {h,m}=(()=>{const d=new Date();return {h:d.getHours(),m:d.getMinutes()};})();mins=h*60+m;}stopPlay();update();});
 $('manual').addEventListener('input',()=>{const [h,m]=$('manual').value.split(':').map(Number);if(Number.isFinite(m))setManual(h*60+m);});
 $('aod').addEventListener('input',update);
+$('battLevel').addEventListener('input',e=>{e.target.previousElementSibling.value=e.target.value;update();});
 $('minus5').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m-5);};
 $('plus1').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m+1);};
 $('plus5').onclick=()=>{const {h,m}=currentTime();setManual(h*60+m+5);};

@@ -11,7 +11,8 @@
  * Run `npm run export` first so the pack matches design.json.
  *
  * The project contains two groups:
- *   normal     background + one layer per word and dot       (shown in normal mode only)
+ *   normal     background + one layer per word and dot, plus the battery indicator if the
+ *              pack has one (ring, icon and percent)        (shown in normal mode only)
  *   always_on  the same word and dot layers, dimmed, no background (always-on mode only)
  * Every layer is named after its file (m_half, h_ten, dot3 ...; always-on copies end in _aod).
  *
@@ -90,6 +91,10 @@ if (background.width !== background.height) fail(`${backgroundFile} is not squar
 const previewFile = fs.readdirSync(packDir).find((f) => /^preview_.*\.png$/.test(f));
 const preview = previewFile ? png(previewFile) : background;
 
+// The battery indicator is optional: the export writes battery.json when it is switched on.
+const batteryPath = path.join(packDir, 'battery.json');
+const battery = fs.existsSync(batteryPath) ? JSON.parse(fs.readFileSync(batteryPath, 'utf8')) : null;
+
 // ---- ids (derived from names, so rebuilding the same pack gives the same file) ----
 let counter = 0;
 const hex = (key) => crypto.createHash('sha1').update(`quiet-hours/${key}`).digest('hex');
@@ -111,18 +116,19 @@ const conditionalLine = (id, key) => ({
   weatherItems: [],
 });
 
-const baseCategories = ({ alpha = 255, opacityExpression, xExpression, link = false }) => ({
+const WHITE = { r: 255, g: 255, b: 255 };
+const baseCategories = ({ x = 0, y = 0, width = size, height = size, color = WHITE, alpha = 255, opacityExpression, xExpression, link = false }) => ({
   placement: {
     type: 'placement', isExpanded: true, enabled: true, visibility: true,
     properties: {
-      position: { value: { x: 0, y: 0 }, ...(xExpression ? { expression: { x: xExpression } } : {}) },
+      position: { value: { x, y }, ...(xExpression ? { expression: { x: xExpression } } : {}) },
       movement: { value: 'normal' },
     },
   },
   dimension: {
     type: 'dimension', isExpanded: true, enabled: true, visibility: true,
     properties: {
-      width: { value: size }, height: { value: size }, movement: { value: 'normal' },
+      width: { value: width }, height: { value: height }, movement: { value: 'normal' },
       scale: { value: { x: 1, y: 1 } }, link: { value: link }, canToggleLink: { value: true },
     },
   },
@@ -141,7 +147,7 @@ const baseCategories = ({ alpha = 255, opacityExpression, xExpression, link = fa
     type: 'color', isExpanded: true, enabled: true, visibility: true,
     properties: {
       // The base opacity is the alpha here (255 = 100%). The expression is added to it, in percent.
-      color: { value: { r: 255, g: 255, b: 255, a: alpha }, ...(opacityExpression ? { expression: opacityExpression } : {}) },
+      color: { value: { r: color.r, g: color.g, b: color.b, a: alpha }, ...(opacityExpression ? { expression: opacityExpression } : {}) },
       movement: { value: 'normal' },
     },
   },
@@ -164,6 +170,11 @@ const gyroAxis = () => ({
   positive: { range: 90, dimensionWidth: 100, dimensionHeight: 100, displacementX: 0, displacementY: 0, rotation: 0, opacity: 100 },
 });
 
+const gyroCategory = () => ({
+  type: 'gyro', isExpanded: false, enabled: true, visibility: true,
+  properties: { enabled: { value: false }, xAxis: { value: gyroAxis() }, yAxis: { value: gyroAxis() } },
+});
+
 const element = (key, name, type, visible, visibleOnAOD, categories, extra = {}) => {
   const id = nodeId(key);
   return {
@@ -172,11 +183,13 @@ const element = (key, name, type, visible, visibleOnAOD, categories, extra = {})
   };
 };
 
-// Each PNG is stored once and shared by the normal and always-on layers.
+// Each PNG is stored once and shared by the normal and always-on layers. The file name includes
+// a hash of the image itself: Watch Face Studio keeps showing the old picture when a changed
+// image comes back under the same name.
 const resources = new Map();
 function resourcePath(file, name, data) {
   if (!resources.has(file)) {
-    const h = hex(`res/${name}`);
+    const h = crypto.createHash('sha1').update(data).digest('hex');
     const uuid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join('_');
     resources.set(file, { entry: `res/drawable-nodpi/wfs_${name}_${uuid}.png`, data });
   }
@@ -195,12 +208,73 @@ function imageLayer(key, name, file, data, options = {}) {
         adjustmentColor: { value: { h: 0, s: 0, l: 0, a: 100 } },
       },
     },
-    gyro: {
-      type: 'gyro', isExpanded: false, enabled: true, visibility: true,
-      properties: { enabled: { value: false }, xAxis: { value: gyroAxis() }, yAxis: { value: gyroAxis() } },
-    },
+    gyro: gyroCategory(),
     action: actionCategory(),
     style: { type: 'style', isExpanded: false, enabled: true, visibility: false, styleType: 'images', properties: { images: { value: [] } } },
+  });
+}
+
+// A circular progress bar round the edge. Watch Face Studio adds the expression to the base value (0).
+function ringLayer(key, name, color, alpha, valueExpression) {
+  const { inset, thickness } = battery.ring, d = Math.round((size - 2 * inset) * 100) / 100;
+  const base = baseCategories({ x: inset, y: inset, width: d, height: d, color, alpha, link: true });
+  Object.assign(base.dimension.properties, { thickness: { value: thickness }, cap: { value: 'butt' } });
+  base.color.properties.backgroundOpacity = { value: 0 }; // no track behind the ring
+  return element(key, name, 'progressBar', true, true, {
+    ...base,
+    progressBarType: { type: 'progressBarType', isExpanded: true, enabled: true, visibility: true, properties: { barType: { value: 'circular' } } },
+    range: {
+      type: 'range', isExpanded: true, enabled: true, visibility: true,
+      properties: {
+        value: { value: 0, expression: valueExpression }, min: { value: 0 }, max: { value: 100 },
+        useWeight: { value: false }, colors: { value: '#FFFFFF' }, interpolate: { value: false }, linearDirection: { value: 'right' },
+        circularRangeStartAngle: { value: 0 }, circularRangeSweepAngle: { value: 360 }, circularDirection: { value: 'CW' },
+        circularWidth: { value: d }, circularHeight: { value: d }, circularCenterX: { value: d / 2 }, circularCenterY: { value: d / 2 },
+        circularLink: { value: true }, movement: { value: 'normal' }, movementDirection: { value: 'CW' },
+      },
+    },
+    gyro: gyroCategory(),
+    action: actionCategory(),
+  }, {
+    cachedDimension: {
+      type: 'dimension', isExpanded: true, enabled: true, visibility: true,
+      properties: {
+        width: { value: 150 }, height: { value: 10 }, movement: { value: 'normal' }, scale: { value: { x: 1, y: 1 } },
+        link: { value: false }, canToggleLink: { value: true }, cap: { value: 'butt' },
+      },
+    },
+  });
+}
+
+// The battery percent, e.g. "82%". It uses the watch's own font.
+function percentLayer(key, name, color, alpha, opacityExpression) {
+  const t = battery.text, font = { type: 'system', value: 'SYNC_TO_DEVICE', name: 'Sync to Device' };
+  return element(key, name, 'text', true, true, {
+    ...baseCategories({ x: t.x, y: t.y, width: t.width, height: t.height, color, alpha, opacityExpression }),
+    text: {
+      type: 'text', isExpanded: true, enabled: true, visibility: true, supportExpression: true,
+      properties: { text: { value: '([BATT_PER])%', expression: [{ format: 'expression', value: '[BATT_PER]', result: 82, resultFormat: 'number' }, { format: 'string', value: '%' }] } },
+    },
+    textAppearance: {
+      type: 'textAppearance', isExpanded: true, enabled: true, visibility: true,
+      properties: {
+        referenceInfo: { value: 0 }, font: { value: { ...font } }, ttf: { value: { ...font } },
+        bitmapFont: { value: { type: 'bitmap', value: 'Bitmap font 1', name: 'Bitmap font 1' } }, applyBitmapFontSize: { value: true },
+        textSize: { value: Math.round(t.size) }, textAlign: { value: 'start' }, letterCase: { value: 'none' }, letterSpacing: { value: 0 },
+        ellipsis: { value: false }, style: { value: { bold: false, italic: false, underline: false, strikeThrough: false } },
+        effect: { value: { type: 'none', color: { r: 255, g: 255, b: 255, a: 255 } } },
+      },
+    },
+    style: { type: 'style', isExpanded: false, enabled: true, visibility: false, styleType: 'ttfs', properties: { ttfs: { value: [] }, bitmapFonts: { value: [] } } },
+    curvedText: {
+      type: 'curvedText', isExpanded: true, enabled: true, visibility: true,
+      properties: {
+        enabled: { value: false }, width: { value: 100 }, height: { value: 100 }, startAngle: { value: 0 }, sweepAngle: { value: 180 },
+        centerX: { value: 0 }, centerY: { value: 75 }, direction: { value: { type: 'CW' } }, link: { value: true },
+      },
+    },
+    gyro: gyroCategory(),
+    action: actionCategory(),
   });
 }
 
@@ -216,14 +290,34 @@ const hiddenBy = (condition) => (hide === 'x'
 const wordLayers = (suffix, alpha) => rules.map((r) =>
   imageLayer(`${r.name}${suffix}`, `${r.name}${suffix}`, r.file, png(r.file).data, { alpha, ...hiddenBy(r.condition) }));
 
+// Battery: one set of layers in the normal colour and one in the low colour. The ring switches
+// through its value (0 = nothing drawn), the icon and the percent through their opacity.
+const hexColor = (value) => ({ r: parseInt(value.slice(1, 3), 16), g: parseInt(value.slice(3, 5), 16), b: parseInt(value.slice(5, 7), 16) });
+function batteryLayers() {
+  if (!battery) return [];
+  const alpha = Math.round(battery.opacity / 100 * 255), low = battery.lowBelow;
+  const ok = `[BATT_PER]>=${low}`, isLow = `[BATT_PER]<${low}`;
+  const icon = (key, file, when) => imageLayer(key, key, file, png(file).data, { alpha, opacityExpression: `(${when})?0:-100` });
+  return [
+    ringLayer('battery_ring', 'battery_ring', hexColor(battery.color), alpha, `[BATT_PER]*(${ok})`),
+    ringLayer('battery_ring_low', 'battery_ring_low', hexColor(battery.lowColor), alpha, `[BATT_PER]*(${isLow})`),
+    icon('battery_icon', battery.icon.file, ok),
+    icon('battery_icon_low', battery.icon.lowFile, isLow),
+    percentLayer('battery_percent', 'battery_percent', hexColor(battery.color), alpha, `(${ok})?0:-100`),
+    percentLayer('battery_percent_low', 'battery_percent_low', hexColor(battery.lowColor), alpha, `(${isLow})?0:-100`),
+  ];
+}
+
+const normalWords = wordLayers('', 255), aodWords = wordLayers('_aod', aodAlpha), batteryNodes = batteryLayers();
 const scene = [{
   ...group('root', 'Root', true, true, [
     // first child = bottom layer
     group('normal', 'normal', true, false, [
       imageLayer('background', 'background', backgroundFile, background.data),
-      ...wordLayers('', 255),
+      ...normalWords,
+      ...batteryNodes,
     ]),
-    group('always_on', 'always_on', false, true, wordLayers('_aod', aodAlpha)),
+    group('always_on', 'always_on', false, true, aodWords),
   ]),
   id: nodeId('root-id'),
   conditionalLine: conditionalLine('', 'root'),
@@ -249,9 +343,8 @@ const check = (layers) => {
     }
   }
 };
-const [normalGroup, aodGroup] = scene[0].child;
-check(normalGroup.child.slice(1));
-check(aodGroup.child);
+check(normalWords);
+check(aodWords);
 if (problems.length) fail(`Rule check failed (${problems.length}):\n  ${problems.slice(0, 10).join('\n  ')}`);
 
 // ---- honeyface.json ----
@@ -373,5 +466,6 @@ if (fs.existsSync(outPath) && fs.readFileSync(outPath).equals(wfs)) {
   console.log(`✓ Built ${rel(outPath)} from ${rel(packDir)}/ (${size}×${size})`);
 }
 console.log(`✓ ${1 + rules.length} normal layers, ${rules.length} always-on layers at ${aodPercent}%, words hidden by ${hide === 'x' ? 'X position' : 'opacity'}`);
-console.log('✓ Every layer checked for all 1,440 minutes');
+console.log('✓ Every word and dot layer checked for all 1,440 minutes');
+console.log(battery ? `✓ Battery ring, icon and percent added (low colour below ${battery.lowBelow}%)` : '· No battery.json in the pack, so no battery indicator');
 if (size !== 450) console.warn(`! This pack is ${size}×${size}. Watch Face Studio's round canvas is 450×450.`);
